@@ -57,6 +57,17 @@ describe('users & auth', () => {
     assert.strictEqual(users.length, 0)
   })
 
+  test('POST /users rejects a missing or too-short password', async () => {
+    await api.post('/users').send({ username: 'erin', name: 'Erin' }).expect(400)
+    await api.post('/users').send({ username: 'erin', name: 'Erin', password: 'abcd' }).expect(400)
+    const users = await User.find({})
+    assert.strictEqual(users.length, 0)
+  })
+
+  test('GET /users is not exposed', async () => {
+    await api.get('/users').expect(404)
+  })
+
   test('POST /login with correct credentials returns a token', async () => {
     await api.post('/users').send({ username: 'bobby', name: 'Bobby', password: 'secret123' }).expect(201)
     const res = await api.post('/login').send({ username: 'bobby', password: 'secret123' }).expect(200)
@@ -112,6 +123,18 @@ describe('catalog', () => {
     const res = await api.get('/category').expect(200)
     assert.strictEqual(res.body.length, 1)
     assert.strictEqual(res.body[0].shopItems.length, 2)
+  })
+})
+
+describe('catalog is read-only', () => {
+  test('POST /category is not exposed', async () => {
+    await api.post('/category').send({ title: 'spam', imageSrc: '' }).expect(404)
+    assert.strictEqual(await Category.countDocuments({}), 1)
+  })
+
+  test('POST /shopItems is not exposed', async () => {
+    await api.post('/shopItems').send({ name: 'spam', price: 1 }).expect(404)
+    assert.strictEqual(await ShopItem.countDocuments({}), 2)
   })
 })
 

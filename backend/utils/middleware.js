@@ -1,10 +1,10 @@
 const logger = require('./logger')
 const jwt = require('jsonwebtoken')
 
+// Bodies are deliberately not logged: /login and /users carry plaintext passwords.
 const requestLogger = (request, response, next) => {
   logger.info('Method:', request.method)
   logger.info('Path:  ', request.path)
-  logger.info('Body:  ', request.body)
   logger.info('---')
   next()
 }

@@ -31,10 +31,8 @@ const OrderSummary = ({ redirecting = false }) => {
     )
   }
 
-  const subtotal = checkoutItems.reduce((acc, curr) => acc + curr.quantity * curr.price, 0)
-  const shipping = checkoutItems.length ? 10 : 0
-  const tax = (subtotal + shipping) * 0.075
-  const total = subtotal + shipping + tax
+  // Must match what the backend sends to Stripe: item prices only, no shipping or tax.
+  const total = checkoutItems.reduce((acc, curr) => acc + curr.quantity * curr.price, 0)
 
   return (
     <div className="grid gap-12 lg:grid-cols-[1.4fr_1fr]">
@@ -105,20 +103,8 @@ const OrderSummary = ({ redirecting = false }) => {
       <div className="lg:sticky lg:top-28 lg:self-start">
         <div className="rounded-sm border border-clay-100 bg-white/60 p-6">
           <h2 className="font-serif text-xl font-semibold">Summary</h2>
-          <dl className="mt-5 space-y-3 text-sm">
-            <div className="flex justify-between">
-              <dt className="text-ink/60">Subtotal</dt>
-              <dd className="font-medium">{formatPrice(subtotal)}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-ink/60">Shipping</dt>
-              <dd className="font-medium">{formatPrice(shipping)}</dd>
-            </div>
-            <div className="flex justify-between">
-              <dt className="text-ink/60">Taxes</dt>
-              <dd className="font-medium">{formatPrice(tax)}</dd>
-            </div>
-            <div className="flex justify-between border-t border-clay-100 pt-3 text-base">
+          <dl className="mt-5">
+            <div className="flex justify-between text-base">
               <dt className="font-serif font-semibold">Total</dt>
               <dd className="font-serif text-xl font-semibold">{formatPrice(total)}</dd>
             </div>

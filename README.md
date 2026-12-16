@@ -7,7 +7,7 @@ shopping cart that survives login and page reloads, and check out. Built to prac
 production-shaped patterns end to end: a REST API, JWT authentication, server-synced
 state, automated tests, and continuous deployment.
 
-### 🔗 Live demo: **[mhenely.netlify.app](https://mhenely.netlify.app)**
+### 🔗 Live demo: **[shopalot.matthenely.com](https://shopalot.matthenely.com)**
 
 > Frontend on Cloudflare Pages · API and MongoDB on Railway. Enter with a one-click demo
 > account, or sign up with any username (4+ chars) and password (5+ chars).

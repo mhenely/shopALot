@@ -9,8 +9,10 @@ state, automated tests, and continuous deployment.
 
 ### 🔗 Live demo: **[mhenely.netlify.app](https://mhenely.netlify.app)**
 
-> Frontend on Netlify · API on Railway · MongoDB Atlas. Sign up with any username
-> (4+ chars) and password (5+ chars) — no email required.
+> Frontend on Cloudflare Pages · API and MongoDB on Railway. Enter with a one-click demo
+> account, or sign up with any username (4+ chars) and password (5+ chars).
+> Checkout runs in Stripe **test mode**: pay with card `4242 4242 4242 4242`, any future
+> expiry, and any CVC.
 
 ![shopALot home page](docs/screenshots/home.png)
 
@@ -24,9 +26,15 @@ state, automated tests, and continuous deployment.
   signed server-side and attached to API requests via an axios interceptor.
 - **Smart shopping cart** — persists in the backend for logged-in users and in
   `localStorage` for guests, and **merges the guest cart into the account on login**.
-- **Checkout** — place an order, which clears the cart and shows a confirmation.
+- **Demo accounts** — one click creates a throwaway account that deletes itself after 7 days
+  (MongoDB TTL index).
+- **Stripe Checkout (test mode)** — prices are looked up server-side, never trusted from the
+  client.
+- **Order confirmation email** — sent through Resend when Stripe's signed webhook reports a
+  completed checkout.
 - **Responsive UI** — built entirely with Tailwind CSS; keyboard-accessible navigation.
-- **Tested** — backend integration tests and frontend component/unit tests (24 total).
+- **Tested** — backend integration tests and frontend component/unit tests, run by GitHub
+  Actions on every pull request.
 
 ## Tech stack
 
@@ -34,9 +42,11 @@ state, automated tests, and continuous deployment.
 | --- | --- |
 | **Frontend** | React 18, Redux Toolkit (async thunks), React Router 6, Tailwind CSS, axios, Vite |
 | **Backend** | Node.js, Express, Mongoose, JSON Web Tokens, bcrypt |
-| **Database** | MongoDB (Atlas) |
+| **Database** | MongoDB |
+| **Integrations** | Stripe Checkout, Resend (email), Cloudinary (product images) |
 | **Testing** | `node:test` + supertest (API), Vitest + React Testing Library (UI) |
-| **Deployment** | Netlify (frontend) · Railway (backend) — auto-deploy on push to `main` |
+| **CI** | GitHub Actions — backend tests, frontend tests, and production build |
+| **Deployment** | Cloudflare Pages (frontend) · Railway (API + MongoDB) — auto-deploy on push to `main` |
 
 ## Screenshots
 
@@ -51,7 +61,7 @@ A monorepo with independently deployable halves:
 ```
 shopALot/
 ├── backend/                 # Express REST API
-│   ├── controllers/         # route handlers (login, users, category, shopItems, cart)
+│   ├── controllers/         # route handlers (auth, users, catalog, cart, checkout, webhook)
 │   ├── models/              # Mongoose schemas (User, Category, ShopItem)
 │   ├── utils/               # config, middleware (JWT extractor, error handler), seed data
 │   ├── scripts/             # seed.js (populate DB), cart-smoke.js
@@ -75,7 +85,7 @@ guests update `localStorage`. On login, the guest cart is pushed to the server a
 
 ### Prerequisites
 - [Node.js](https://nodejs.org/) 18+
-- A [MongoDB](https://www.mongodb.com/) connection string (a free Atlas cluster works)
+- A [MongoDB](https://www.mongodb.com/) connection string (local, or a free Atlas cluster)
 
 ### 1. Clone
 ```bash
@@ -99,6 +109,9 @@ TEST_MONGODB_URI=<connection string for tests (the suite isolates a 'shopalot_te
 PORT=3001
 SECRET=<any long random string for signing JWTs>
 ```
+
+The Stripe and Resend variables in `.env.example` are optional: without them the app runs, but
+checkout responds that payments are not configured.
 
 ### 3. Frontend
 ```bash
@@ -126,6 +139,7 @@ cd frontend && npm test
 | --- | --- | --- | --- |
 | `POST` | `/users` | — | Register a new user |
 | `POST` | `/login` | — | Log in, returns a JWT |
+| `POST` | `/auth/demo` | — | Create a demo account, returns a JWT and credentials |
 | `GET` | `/category` | — | Categories with populated products |
 | `GET` | `/shopItems` | — | All products |
 | `GET` | `/cart` | ✅ | Current user's cart |
@@ -133,14 +147,16 @@ cd frontend && npm test
 | `PATCH` | `/cart` | ✅ | Set an item's quantity (0 removes it) |
 | `DELETE` | `/cart/:itemId` | ✅ | Remove one item |
 | `DELETE` | `/cart` | ✅ | Clear the cart |
+| `POST` | `/checkout/create-session` | — | Create a Stripe Checkout session, returns its URL |
+| `POST` | `/webhook` | Stripe signature | Sends the confirmation email on a completed checkout |
+
+The catalog is read-only over HTTP and is managed with `npm run seed`.
 
 ## Possible future enhancements
 
-- A shipping/payment step and a persisted `Order` model (checkout currently confirms and
-  clears the cart without storing the order).
-- Protect the admin-style write endpoints (`POST /category`, `POST /shopItems`).
-- GitHub Actions CI to run the test suites on every pull request.
-- Image optimization and a product search/filter.
+- A persisted `Order` model and order history (checkout currently charges through Stripe and
+  emails a confirmation without storing the order).
+- Product search.
 
 ---
 
